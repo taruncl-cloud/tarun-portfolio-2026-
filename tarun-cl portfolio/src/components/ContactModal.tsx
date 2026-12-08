@@ -61,7 +61,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
     onClose();
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!trimmedName || !trimmedEmail || !trimmedMessage || isSending) return;
 
@@ -69,36 +69,42 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
     setErrorMessage(null);
 
     try {
-      const response = await fetch(FORMSUBMIT_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json'
-        },
-        body: JSON.stringify({
-          name: trimmedName,
-          email: trimmedEmail,
-          topic: subject,
-          message: trimmedMessage,
-          _subject: emailSubjectLine,
-          _replyto: trimmedEmail,
-          _template: 'table',
-          _captcha: 'false'
-        })
+      // Use FormSubmit's standard HTML POST endpoint. Unlike fetch/AJAX,
+      // a browser form POST does not depend on cross-origin response access.
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = `https://formsubmit.co/${TARGET_EMAIL}`;
+      form.target = '_blank';
+      form.style.display = 'none';
+
+      const fields: Record<string, string> = {
+        name: trimmedName,
+        email: trimmedEmail,
+        topic: subject,
+        message: trimmedMessage,
+        _subject: emailSubjectLine,
+        _replyto: trimmedEmail,
+        _template: 'table',
+        _captcha: 'false'
+      };
+
+      Object.entries(fields).forEach(([key, value]) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = key;
+        input.value = value;
+        form.appendChild(input);
       });
 
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || data.success === false || data.success === 'false') {
-        throw new Error(data.message || 'Unable to deliver message right now.');
-      }
+      document.body.appendChild(form);
+      form.submit();
+      form.remove();
 
       sound.playPulseWave();
       setIsSubmitted(true);
-    } catch (err) {
+    } catch {
       setErrorMessage(
-        err instanceof Error && err.message
-          ? err.message
-          : 'Could not reach the mail relay. Use the direct email options below to send your pre-filled message.'
+        'Could not open the FormSubmit submission. Please use the Gmail or email-app option below.'
       );
     } finally {
       setIsSending(false);
@@ -184,14 +190,14 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
               <span>LinkedIn</span>
             </a>
             <a
-              href="http://taruncl-portfolio-2026.s3-website-us-east-1.amazonaws.com/#skills"
+              href="https://taruncl-cloud.github.io/tarun-portfolio-2026-/#skills"
               target="_blank"
               rel="noreferrer"
               onClick={() => sound.playHover()}
               className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 border border-amber-400/20 transition-colors font-mono-code"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>S3 Host</span>
+              <span>Live Portfolio</span>
             </a>
           </div>
         </div>
@@ -201,9 +207,9 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
             <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/30">
               <Check className="w-6 h-6" />
             </div>
-            <h4 className="font-display text-lg font-bold text-white">Message Sent to Tarun C L</h4>
+            <h4 className="font-display text-lg font-bold text-white">Message Submitted</h4>
             <p className="text-xs text-slate-300 max-w-sm mx-auto leading-relaxed">
-              Your inquiry has been delivered to <span className="text-amber-300 font-mono-code">{TARGET_EMAIL}</span>. Tarun will review it and reply to <span className="text-white font-mono-code">{trimmedEmail}</span> promptly.
+              FormSubmit has opened in a new tab to process your message to <span className="text-amber-300 font-mono-code">{TARGET_EMAIL}</span>. If FormSubmit asks you to activate the form, complete that step. Your reply address is <span className="text-white font-mono-code">{trimmedEmail}</span>.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
               <a
