@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import emailjs from '@emailjs/browser';
 import { X, Send, Check, Mail, Github, Linkedin, ExternalLink, MapPin, Loader2, AlertCircle } from 'lucide-react';
 import { sound } from '../utils/audioSynth';
 
@@ -8,7 +9,9 @@ interface ContactModalProps {
 }
 
 const TARGET_EMAIL = 'cltaruncl@gmail.com';
-const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${TARGET_EMAIL}`;
+const EMAILJS_SERVICE_ID = 'service_4f7f3oy';
+const EMAILJS_TEMPLATE_ID = 'template_a1szfwn';
+const EMAILJS_PUBLIC_KEY = 'BG0JzdvzvFq7kORQ1';
 
 export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) => {
   const [name, setName] = useState('');
@@ -61,7 +64,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
     onClose();
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!trimmedName || !trimmedEmail || !trimmedMessage || isSending) return;
 
@@ -69,42 +72,24 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
     setErrorMessage(null);
 
     try {
-      // Use FormSubmit's standard HTML POST endpoint. Unlike fetch/AJAX,
-      // a browser form POST does not depend on cross-origin response access.
-      const form = document.createElement('form');
-      form.method = 'POST';
-      form.action = `https://formsubmit.co/${TARGET_EMAIL}`;
-      form.target = '_blank';
-      form.style.display = 'none';
-
-      const fields: Record<string, string> = {
-        name: trimmedName,
-        email: trimmedEmail,
-        topic: subject,
-        message: trimmedMessage,
-        _subject: emailSubjectLine,
-        _replyto: trimmedEmail,
-        _template: 'table',
-        _captcha: 'false'
-      };
-
-      Object.entries(fields).forEach(([key, value]) => {
-        const input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = key;
-        input.value = value;
-        form.appendChild(input);
-      });
-
-      document.body.appendChild(form);
-      form.submit();
-      form.remove();
+      await emailjs.send(
+        EMAILJS_SERVICE_ID,
+        EMAILJS_TEMPLATE_ID,
+        {
+          name: trimmedName,
+          email: trimmedEmail,
+          topic: subject,
+          message: trimmedMessage
+        },
+        EMAILJS_PUBLIC_KEY
+      );
 
       sound.playPulseWave();
       setIsSubmitted(true);
-    } catch {
+    } catch (error) {
+      console.error('EmailJS contact form error:', error);
       setErrorMessage(
-        'Could not open the FormSubmit submission. Please use the Gmail or email-app option below.'
+        'Your message could not be sent right now. Please use the Gmail or email-app option below.'
       );
     } finally {
       setIsSending(false);
@@ -209,7 +194,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
             </div>
             <h4 className="font-display text-lg font-bold text-white">Message Submitted</h4>
             <p className="text-xs text-slate-300 max-w-sm mx-auto leading-relaxed">
-              FormSubmit has opened in a new tab to process your message to <span className="text-amber-300 font-mono-code">{TARGET_EMAIL}</span>. If FormSubmit asks you to activate the form, complete that step. Your reply address is <span className="text-white font-mono-code">{trimmedEmail}</span>.
+              Your message was sent successfully to <span className="text-amber-300 font-mono-code">{TARGET_EMAIL}</span>. You can reply directly to <span className="text-white font-mono-code">{trimmedEmail}</span>.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
               <a
