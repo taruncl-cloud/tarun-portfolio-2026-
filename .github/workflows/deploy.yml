@@ -3,7 +3,8 @@ name: Deploy Portfolio to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -18,9 +19,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     defaults:
       run:
-        working-directory: tarun-cl portfolio
+        working-directory: "tarun-cl portfolio"
 
     steps:
       - name: Checkout
@@ -32,7 +34,7 @@ jobs:
           node-version: 24
 
       - name: Install dependencies
-         run: npm install --legacy-peer-deps
+        run: npm install --legacy-peer-deps
 
       - name: Build portfolio
         run: npm run build
@@ -40,12 +42,13 @@ jobs:
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
-          path: tarun-cl portfolio/dist
+          path: "tarun-cl portfolio/dist"
 
   deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     runs-on: ubuntu-latest
     needs: build
 
