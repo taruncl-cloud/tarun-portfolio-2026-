@@ -1,8 +1,24 @@
+
 <!doctype html>
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        var isPhone =
+          /Android.*Mobile|iPhone|iPod|BlackBerry|IEMobile|Opera Mini|Windows Phone/i.test(
+            navigator.userAgent
+          ) ||
+          (navigator.maxTouchPoints > 1 && Math.min(window.screen.width, window.screen.height) < 768);
+        if (isPhone) {
+          var viewport = document.querySelector('meta[name="viewport"]');
+          if (viewport) {
+            viewport.setAttribute('content', 'width=1280');
+          }
+        }
+      })();
+    </script>
     <title>Tarun C L — 3D Motion Portfolio | Cybersecurity & AI Developer</title>
     <meta name="description" content="Portfolio of Tarun C L: Cybersecurity Developer, Software Engineer, and AI Enthusiast from VIT-AP University. Explore projects like MuleShield, Sentinel AI SOC, RetinAI, and AWS S3 + CloudFront pipeline." />
     <meta property="og:title" content="Tarun C L — 3D Motion Portfolio | Cybersecurity & AI Developer" />
@@ -18,4 +34,3 @@
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-
