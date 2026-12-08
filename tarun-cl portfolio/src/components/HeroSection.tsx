@@ -49,16 +49,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       id="hero"
       className="relative w-full min-h-screen flex flex-col justify-between pt-20 pb-8 px-4 md:px-8 select-none"
     >
-      {/* Massive brutalist pixel headline behind the particle bust */}
+      {/* Full-hero background click surface to trigger shockwave pulse */}
       <div
         onClick={onTriggerPulse}
-        className="absolute inset-0 flex items-center justify-center z-0 overflow-hidden pointer-events-auto cursor-pointer opacity-90"
+        className="absolute inset-0 z-0 pointer-events-auto cursor-pointer"
         title="Click to trigger shockwave pulse"
-      >
-        <h1 className="font-pixel text-[clamp(2.4rem,7.5vw,8.5rem)] text-white/90 leading-none tracking-tight text-center max-w-full drop-shadow-[0_10px_35px_rgba(255,255,255,0.15)] pointer-events-none">
-          HELLO I'M TARUN
-        </h1>
-      </div>
+      />
 
       {/* Floating interactive top widget dock matching screenshot layout */}
       <div
@@ -141,8 +137,16 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         </div>
       </div>
 
-      {/* Central Viewport breathing spacer */}
-      <div className="flex-1 min-h-[180px] md:min-h-[260px]" />
+      {/* Central Viewport Headline — positioned cleanly above HUD controls & bio on all screen sizes */}
+      <div
+        onClick={onTriggerPulse}
+        className="relative z-10 flex-1 min-h-[200px] md:min-h-[260px] flex items-center justify-center py-6 md:py-10 cursor-pointer pointer-events-auto opacity-90"
+        title="Click to trigger shockwave pulse"
+      >
+        <h1 className="font-pixel text-[clamp(2.1rem,7.5vw,8.5rem)] text-white/90 leading-none tracking-tight text-center max-w-full drop-shadow-[0_10px_35px_rgba(255,255,255,0.15)] pointer-events-none">
+          HELLO I'M TARUN
+        </h1>
+      </div>
 
       {/* 3D Studio HUD & Cinema Mode Controls - Confined strictly to Hero Section */}
       <div
