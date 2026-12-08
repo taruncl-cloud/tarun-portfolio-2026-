@@ -1,6 +1,12 @@
 name: Deploy Portfolio to GitHub Pages
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "tarun-cl portfolio/**"
+      - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
 permissions:
@@ -19,23 +25,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract new portfolio archive
-        run: |
-          test -f new-portfolio.zip
-          mkdir -p _portfolio
-          unzip -q new-portfolio.zip -d _portfolio
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 24
 
       - name: Install dependencies
-        working-directory: _portfolio
+        working-directory: tarun-cl portfolio
         run: npm install --legacy-peer-deps
 
       - name: Build portfolio
-        working-directory: _portfolio
+        working-directory: tarun-cl portfolio
         run: npm run build
 
       - name: Configure Pages
@@ -44,7 +44,7 @@ jobs:
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
-          path: _portfolio/dist
+          path: "tarun-cl portfolio/dist"
 
   deploy:
     environment:
