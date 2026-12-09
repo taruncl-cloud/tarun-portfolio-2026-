@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ThreeCanvas } from './components/ThreeCanvas';
 import { TopNavigation } from './components/TopNavigation';
 import { HeroSection } from './components/HeroSection';
@@ -10,11 +10,24 @@ import { CaseStudyModal } from './components/CaseStudyModal';
 import { ContactModal } from './components/ContactModal';
 import { ParticleConfig, ModelType, ProjectItem } from './types/portfolio';
 import { sound } from './utils/audioSynth';
-import { Cloud, Sparkles, Heart } from 'lucide-react';
+import { Cloud, Sparkles, Mail, ArrowUpRight, X } from 'lucide-react';
+
+const CONTACT_POPUP_SESSION_KEY = 'tarun_portfolio_contact_popup_shown';
+
+const isPhoneDevice = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  return (
+    /Android.*Mobile|iPhone|iPod|BlackBerry|IEMobile|Opera Mini|Windows Phone/i.test(
+      navigator.userAgent
+    ) ||
+    (navigator.maxTouchPoints > 1 && Math.min(window.screen.width, window.screen.height) < 768)
+  );
+};
 
 export default function App() {
   const [scrollProgress, setScrollProgress] = useState<number>(0);
   const [activeSection, setActiveSection] = useState<string>('hero');
+  const [isPhone] = useState<boolean>(() => isPhoneDevice());
 
   // Particle configuration
   const [config, setConfig] = useState<ParticleConfig>({
@@ -37,7 +50,31 @@ export default function App() {
   const [isContactModalOpen, setIsContactModalOpen] = useState<boolean>(false);
   const [selectedCaseStudy, setSelectedCaseStudy] = useState<ProjectItem | null>(null);
 
-  // Track scroll progress for 3D camera choreography
+  // One-time-per-session bottom contact reminder popup state
+  const [showContactPopup, setShowContactPopup] = useState<boolean>(false);
+  const hasShownContactPopupRef = useRef<boolean>(false);
+  const isContactModalOpenRef = useRef<boolean>(false);
+
+  // Check if the popup was already shown during this visit/session
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(CONTACT_POPUP_SESSION_KEY) === 'true') {
+        hasShownContactPopupRef.current = true;
+      }
+    } catch {
+      // Ignore storage access errors in restricted browsing modes
+    }
+  }, []);
+
+  // Keep ref in sync and hide popup if ContactModal opens
+  useEffect(() => {
+    isContactModalOpenRef.current = isContactModalOpen;
+    if (isContactModalOpen) {
+      setShowContactPopup(false);
+    }
+  }, [isContactModalOpen]);
+
+  // Track scroll progress for 3D camera choreography & bottom contact reminder trigger
   useEffect(() => {
     const handleScroll = () => {
       const totalScroll = document.documentElement.scrollHeight - window.innerHeight;
@@ -54,6 +91,21 @@ export default function App() {
         setActiveSection('showcase');
       } else {
         setActiveSection('lab');
+      }
+
+      // Show contact reminder popup once per session when reaching the bottom
+      if (!hasShownContactPopupRef.current && !isContactModalOpenRef.current) {
+        const distanceFromBottom =
+          document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
+        if (window.scrollY > 200 && distanceFromBottom <= 90) {
+          hasShownContactPopupRef.current = true;
+          try {
+            window.sessionStorage.setItem(CONTACT_POPUP_SESSION_KEY, 'true');
+          } catch {
+            // Ignore storage access errors
+          }
+          setShowContactPopup(true);
+        }
       }
     };
 
@@ -74,6 +126,17 @@ export default function App() {
   const handleTriggerPulse = () => {
     sound.playPulseWave();
     setPulseTrigger(prev => prev + 1);
+  };
+
+  const handleDismissContactPopup = () => {
+    sound.playClick();
+    setShowContactPopup(false);
+  };
+
+  const handleOpenContactFromPopup = () => {
+    sound.playClick();
+    setShowContactPopup(false);
+    setIsContactModalOpen(true);
   };
 
   return (
@@ -176,6 +239,71 @@ export default function App() {
           </div>
         </footer>
       </main>
+
+      {/* One-time Bottom Contact Reminder Popup */}
+      <div
+        role="dialog"
+        aria-label="Contact reminder"
+        aria-hidden={!showContactPopup}
+        className={`fixed z-40 transition-all duration-300 ease-out ${
+          showContactPopup
+            ? 'opacity-100 translate-y-0 pointer-events-auto'
+            : 'opacity-0 translate-y-4 pointer-events-none'
+        } ${
+          isPhone
+            ? 'bottom-8 right-8 left-8 max-w-xl ml-auto'
+            : 'bottom-6 right-6 w-[calc(100%-2rem)] max-w-sm'
+        }`}
+      >
+        <div className="relative flex items-start gap-3 p-4 rounded-2xl bg-zinc-950/95 border border-amber-400/30 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.85)]">
+          <button
+            type="button"
+            tabIndex={showContactPopup ? 0 : -1}
+            onClick={handleOpenContactFromPopup}
+            className="flex-1 text-left group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-xl"
+          >
+            <div className="flex items-start gap-3">
+              <div
+                className={`shrink-0 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-400 mt-0.5 ${
+                  isPhone ? 'w-12 h-12' : 'w-9 h-9'
+                }`}
+              >
+                <Mail className={isPhone ? 'w-6 h-6' : 'w-4 h-4'} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p
+                  className={`font-semibold text-white leading-snug group-hover:text-amber-200 transition-colors ${
+                    isPhone ? 'text-xl' : 'text-sm'
+                  }`}
+                >
+                  Interested in working together? Let's get in touch!
+                </p>
+                <span
+                  className={`mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-amber-400 group-hover:bg-amber-300 text-black font-bold transition-colors whitespace-nowrap shadow-[0_0_20px_rgba(251,191,36,0.2)] ${
+                    isPhone ? 'px-5 py-2.5 text-base' : 'px-3.5 py-1.5 text-xs'
+                  }`}
+                >
+                  <span>Get In Touch</span>
+                  <ArrowUpRight className={isPhone ? 'w-4 h-4' : 'w-3.5 h-3.5'} />
+                </span>
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            tabIndex={showContactPopup ? 0 : -1}
+            onClick={handleDismissContactPopup}
+            aria-label="Close contact reminder"
+            title="Close"
+            className={`shrink-0 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+              isPhone ? 'w-11 h-11' : 'w-8 h-8'
+            }`}
+          >
+            <X className={isPhone ? 'w-6 h-6' : 'w-4 h-4'} />
+          </button>
+        </div>
+      </div>
 
       {/* Modals */}
       <AwsDeploymentHub
