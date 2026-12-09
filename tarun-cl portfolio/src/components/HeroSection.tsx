@@ -29,6 +29,16 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const [hasLiked, setHasLiked] = useState<boolean>(false);
   // Default to false so the compact [Show 3D HUD Controls] pill is shown by default
   const [isHudOpen, setIsHudOpen] = useState<boolean>(false);
+  // Detect phone devices (including when rendered in width=1280 desktop mode)
+  const [isPhone] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      /Android.*Mobile|iPhone|iPod|BlackBerry|IEMobile|Opera Mini|Windows Phone/i.test(
+        navigator.userAgent
+      ) ||
+      (navigator.maxTouchPoints > 1 && Math.min(window.screen.width, window.screen.height) < 768)
+    );
+  });
 
   const handleLike = () => {
     sound.playPulseWave();
@@ -143,7 +153,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         className="relative z-10 flex-1 min-h-[200px] md:min-h-[260px] flex items-center justify-center py-6 md:py-10 cursor-pointer pointer-events-auto opacity-90"
         title="Click to trigger shockwave pulse"
       >
-        <h1 className="font-pixel text-[clamp(2.1rem,7.5vw,8.5rem)] text-white/90 leading-none tracking-tight text-center max-w-full drop-shadow-[0_10px_35px_rgba(255,255,255,0.15)] pointer-events-none">
+        <h1
+          className={`font-pixel text-white/90 leading-none tracking-tight text-center max-w-full drop-shadow-[0_10px_35px_rgba(255,255,255,0.15)] pointer-events-none ${
+            isPhone ? 'text-[clamp(2.8rem,9.2vw,9.5rem)]' : 'text-[clamp(2.1rem,7.5vw,8.5rem)]'
+          }`}
+        >
           HELLO I'M TARUN
         </h1>
       </div>
