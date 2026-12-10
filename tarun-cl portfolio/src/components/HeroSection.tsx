@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Heart, ArrowUpRight, MoveRight, Eye, Shield, Terminal, Github, Linkedin } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Heart, ArrowUpRight, ArrowDown, MoveRight, Eye, Shield, Terminal, Github, Linkedin } from 'lucide-react';
 import { sound } from '../utils/audioSynth';
 import { ModelType, ParticleConfig } from '../types/portfolio';
 import { ParticleStudioDock } from './ParticleStudioDock';
@@ -29,6 +29,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const [hasLiked, setHasLiked] = useState<boolean>(false);
   // Default to false so the compact [Show 3D HUD Controls] pill is shown by default
   const [isHudOpen, setIsHudOpen] = useState<boolean>(false);
+  // Show mobile scroll-down indicator only when the visitor is at the top of the page
+  const [isAtTop, setIsAtTop] = useState<boolean>(true);
   // Detect phone devices (including when rendered in width=1280 desktop mode)
   const [isPhone] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -39,6 +41,25 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       (navigator.maxTouchPoints > 1 && Math.min(window.screen.width, window.screen.height) < 768)
     );
   });
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsAtTop(window.scrollY <= 16);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const handleScrollToNextSection = () => {
+    sound.playClick();
+    const nextSection = document.getElementById('showcase');
+    if (nextSection) {
+      nextSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      window.scrollTo({ top: window.innerHeight, behavior: 'smooth' });
+    }
+  };
 
   const handleLike = () => {
     sound.playPulseWave();
@@ -270,6 +291,35 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </a>
           </div>
         </div>
+      </div>
+
+      {/* Animated Scroll-Down Indicator for Mobile Users (visible only at top of page) */}
+      <div
+        aria-hidden={!isAtTop}
+        className={`relative z-20 w-full justify-center mt-6 transition-all duration-300 ease-out ${
+          isPhone ? 'flex' : 'flex md:hidden'
+        } ${
+          isAtTop
+            ? 'opacity-100 translate-y-0 pointer-events-auto'
+            : 'opacity-0 translate-y-3 pointer-events-none'
+        }`}
+      >
+        <button
+          type="button"
+          tabIndex={isAtTop ? 0 : -1}
+          onClick={handleScrollToNextSection}
+          aria-label="Scroll down to explore portfolio"
+          title="Scroll down"
+          className={`group flex items-center justify-center rounded-full bg-zinc-950/85 border border-amber-400/45 text-amber-400 hover:bg-amber-400/15 hover:border-amber-300 hover:text-amber-300 backdrop-blur-md shadow-[0_0_24px_rgba(251,191,36,0.2)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+            isPhone ? 'w-20 h-20' : 'w-12 h-12'
+          }`}
+        >
+          <ArrowDown
+            className={`motion-safe:animate-bounce ${
+              isPhone ? 'w-9 h-9 stroke-[2.25]' : 'w-6 h-6 stroke-[2.25]'
+            }`}
+          />
+        </button>
       </div>
     </section>
   );
